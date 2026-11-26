@@ -77,4 +77,12 @@ if (CASYNC_EXAMPLE)
     if (WIN32)
         target_link_libraries (casync_example3 PUBLIC ws2_32)
     endif ()
+
+    add_executable (casync_example4 "example/example4.c")
+    target_link_libraries (casync_example4 PUBLIC casync)
+
+    if (UNIX)
+        add_executable (casync_example5 "example/example5.c")
+        target_link_libraries (casync_example5 PUBLIC casync z m pulse pthread)
+    endif ()
 endif ()

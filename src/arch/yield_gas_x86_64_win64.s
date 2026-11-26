@@ -1,24 +1,17 @@
-# Some notes:
-#   - Floating point registers are not saved/restored
-#   - SIMD registers are not saved/restored
-#   - When calling C functions, the stack pointer must always be aligned to 16
-#     bytes prior to the call. Any C code calling assembly routines will have
-#     aligned the stack pointer to 16 bytes as well. This makes it straight
-#     forward to adjust the stack pointer. On function entry, the stack pointer
-#     will be -4 bytes due to the return address.
+# WARNING: This is currently broken
 
 # Windows x64 ABI:
 #   Integer args : RCX, RDX, R8, R9
 #   Volatile     : RAX, RCX, RDX, R8-R11, XMM0-XMM5
 
 .section .data
-  .extern casync_current_loop
+  .extern casync_current_group
 
 .section .text
-  .extern casync_end
+  .extern casync_exit
   .global casync_yield
   .global casync_restore
-  .global casync_end_redirect
+  .global casync_task_return_trampoline
 
 # Loads a TLS variable into %rax
 .macro LOAD_TLS var_name
@@ -54,14 +47,14 @@
   pushq   %r15
   pushfq
 
-  # *casync_current_loop->active->stack = rsp
-  LOAD_TLS casync_current_loop
+  # *casync_current_group->active->stack = rsp
+  LOAD_TLS casync_current_group
   movq    (%rax), %rax        # Get first field in struct ("stack")
   movq    %rsp, (%rax)        # Assign current stack pointer to field in struct
 .endm
 
 .macro RESTORE_CONTEXT
-  LOAD_TLS casync_current_loop
+  LOAD_TLS casync_current_group
   movq    (%rax), %rax        # Get first field in struct ("stack")
   movq    (%rax), %rsp        # Assign stored stack pointer to rsp
 
@@ -83,9 +76,9 @@
   popq    %rax
 .endm
 
-casync_end_redirect:
+casync_task_return_trampoline:
   movl    %eax, %ecx
-  jmp     casync_end
+  jmp     casync_exit
 
 casync_yield:
   SAVE_CONTEXT

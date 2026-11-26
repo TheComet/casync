@@ -1,11 +1,10 @@
-#include "casync/casync.h"
+#include <stdint.h>
 
-void* casync_init_stack(
-    void* function,
-    void* arg,
-    void* return_addr,
-    void* stack_buffer,
-    int   stack_size)
+extern void casync_task_start_trampoline(void);
+extern void casync_task_return_trampoline(void);
+
+extern void* casync_init_stack(
+    int (*function)(void*), void* arg, void* stack_buffer, int stack_size)
 {
     uint64_t* sp = stack_buffer;
     int       stack_words = stack_size / sizeof(uint64_t);

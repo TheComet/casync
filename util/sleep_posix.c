@@ -1,6 +1,8 @@
+#define _POSIX_C_SOURCE 200112L
 #include "casync/casync.h"
-#include <time.h>
+
 #include <stdint.h>
+#include <time.h>
 
 static uint64_t ts_to_ns(struct timespec ts)
 {
@@ -21,4 +23,3 @@ void casync_sleep_ns(uint64_t ns)
         now = ts_to_ns(ts);
     } while (now < wait_until);
 }
-

@@ -1,3 +1,10 @@
+/* example3 demonstrates:
+ *   1) Dynamically starting co-routines on demand: casync_start()
+ *   2) Nested calls to gather()
+ *   3) Using static stack memory
+ */
+
+#define _POSIX_C_SOURCE 200112L
 #include "casync/casync.h"
 
 #if defined(_WIN32)
@@ -37,7 +44,7 @@ struct end_server_args
     int server_fd;
 };
 
-static uint32_t stacks[1024 * 64][10] ALIGNED(16);
+static unsigned char stacks[1024 * 128][10] ALIGNED(16);
 
 static int log_err(const char* fmt, ...)
 {
@@ -299,12 +306,12 @@ int main(void)
         casync_stack_pool_init_linear(stacks,
             sizeof(stacks)/sizeof(*stacks),
             sizeof(*stacks)/sizeof(**stacks)),
-        5,
         server, NULL,
         client, NULL,
         client, NULL,
         client, NULL,
-        client, NULL);
+        client, NULL,
+        NULL);
     /* clang-format on */
 
 #if defined(_WIN32)
