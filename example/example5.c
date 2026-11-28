@@ -132,12 +132,12 @@ static int signal_is_eof(enum signal* s)
 struct ctx
 {
     const char*   file_name;
-    unsigned char file_chunk[69];
+    unsigned char file_chunk[4 * 1024];
     int           file_chunk_len;
     int           file_chunk_bytes;
     enum signal   file_chunk_sig;
 
-    unsigned char compressed[337];
+    unsigned char compressed[16 * 1024];
     int           compressed_len;
     int           compressed_bytes;
     enum signal   compressed_sig;

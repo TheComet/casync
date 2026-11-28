@@ -131,10 +131,10 @@ struct casync_group
 
 THREADLOCAL struct casync_group* casync_current_group;
 
-/* Implemented in assembly. This will read casync_current_group->active->stack,
- * store it into CPU's stack pointer, and then pop all context from that stack
- * and return, effectively "starting" or "returning" to that co-routine. */
-extern void casync_restore(void);
+/* Implemented in assembly. This will load "sp" into the CPU's stack pointer,
+ * and then pop all context from that stack and return, effectively "starting"
+ * or "returning" to that co-routine. */
+extern void casync_restore(void* sp);
 
 /* Architecture dependent function. This will initialize the stack memory in
  * such a way so that it can be "restored" */
@@ -161,7 +161,24 @@ void casync_exit(int return_code)
 
     /* Switch to next active co-routine */
     casync_current_group->active = prev->next;
-    casync_restore();
+    casync_restore(prev->next->stack);
+}
+
+/* -------------------------------------------------------------------------- */
+void* casync_next(void* sp)
+{
+    struct casync_coro*  active;
+    struct casync_group* group;
+
+    group = casync_current_group;
+    if (group == NULL)
+        return sp;
+
+    active = casync_current_group->active;
+    active->stack = sp;
+    active = active->next;
+    casync_current_group->active = active;
+    return active->stack;
 }
 
 /* -------------------------------------------------------------------------- */
