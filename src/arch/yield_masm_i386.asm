@@ -26,8 +26,8 @@ casync_yield PROC
   push      edi
 
   sub       esp, 8
-  fnstcw    [esp+0]             # x87 control word
-  stmxcsr   [esp+4]             # SIMD control and status register
+  fnstcw    [esp+0]
+  stmxcsr   [esp+4]
 
   push      esp
   call      casync_next
@@ -35,10 +35,10 @@ casync_yield PROC
 casync_yield ENDP
 
 casync_restore PROC
-  mov       esp, [esp+4]
+  mov       esp, [esp+4]        # esp = argument 1
 
-  fldcw     [esp+0]             # x87 control word
-  ldmxcsr   [esp+4]             # SIMD control and status register
+  fldcw     [esp+0]
+  ldmxcsr   [esp+4]
   add       esp, 8
 
   pop       edi

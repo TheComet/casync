@@ -6,9 +6,20 @@
 .section .text
   .extern casync_exit
   .extern casync_next
+  .global casync_get_cw
+  .global casync_get_csr
+  .global casync_task_return_trampoline
   .global casync_yield
   .global casync_restore
-  .global casync_task_return_trampoline
+
+casync_get_cw:
+  movl      4(%esp), %eax
+  fnstcw    (%eax)
+  ret
+casync_get_csr:
+  movl      4(%esp), %eax
+  stmxcsr   (%eax)
+  ret
 
 casync_task_return_trampoline:
   subl      $12, %esp           # Align stack to 16 for C function call
@@ -24,8 +35,8 @@ casync_yield:
   pushl     %edi
 
   subl      $8, %esp
-  fnstcw    0(%esp)             # x87 control word
-  stmxcsr   4(%esp)             # SIMD control and status register
+  fnstcw    0(%esp)
+  stmxcsr   4(%esp)
 
   push      %esp
   call      casync_next
@@ -44,4 +55,4 @@ casync_restore:
   popl      %ebx
   popfl
 
-  ret                           # "Return" to the task function
+  ret

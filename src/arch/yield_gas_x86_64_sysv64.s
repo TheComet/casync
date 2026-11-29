@@ -11,6 +11,15 @@
   .global casync_restore
   .global casync_task_start_trampoline
   .global casync_task_return_trampoline
+  .global casync_get_cw
+  .global casync_get_csr
+
+casync_get_cw:
+  fnstcw    (%rdi)
+  ret
+casync_get_csr:
+  stmxcsr   (%rdi)
+  ret
 
 # The void* argument is initially stored on the stack. This helper pops it into
 # the correct register so it can be accessed from C.
@@ -34,15 +43,15 @@ casync_yield:
   pushq     %r12
 
   subq      $8, %rsp
-  fnstcw    0(%rsp)         # x87 control word
-  stmxcsr   4(%rsp)         # SIMD control and status register
+  fnstcw    0(%rsp)
+  stmxcsr   4(%rsp)
 
   movq      %rsp, %rdi
   call      casync_next
   movq      %rax, %rdi
 
 casync_restore:
-  movq      %rdi, %rsp      # esp = argument 1
+  movq      %rdi, %rsp
 
   fldcw     0(%rsp)         
   ldmxcsr   4(%rsp)
@@ -56,4 +65,4 @@ casync_restore:
   popq      %rbx
   popfq
 
-  ret                       # "Return" to the task function
+  ret

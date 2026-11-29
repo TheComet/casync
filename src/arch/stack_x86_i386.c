@@ -1,6 +1,8 @@
 #include <stdint.h>
 
 extern void casync_task_return_trampoline(void);
+extern void casync_get_cw(uint16_t* cw);
+extern void casync_get_csr(uint32_t* csr);
 
 /* -------------------------------------------------------------------------- */
 static uint32_t* align_ptr_16(uint32_t* p)
@@ -24,8 +26,8 @@ extern void* casync_init_stack(
 
     /* Inherit x87 "CW" (control word) and SIMD "MXCSR" (control and status
      * register) from calling code */
-    __asm__ volatile("fnstcw %0" : "=m"(cw));
-    __asm__ volatile("stmxcsr %0" : "=m"(mxcsr));
+    casync_get_cw(&cw);
+    casync_get_csr(&mxcsr);
 
     /* Adjust stack so "function" is aligned to 16 */
     sp -= 3;

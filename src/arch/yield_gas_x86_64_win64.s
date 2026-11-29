@@ -1,89 +1,90 @@
-# WARNING: This is currently broken
-
 # Windows x64 ABI:
 #   Integer args : RCX, RDX, R8, R9
-#   Volatile     : RAX, RCX, RDX, R8-R11, XMM0-XMM5
-
-.section .data
-  .extern casync_current_group
+#   Caller-Saved : RDI, RSI, RBX, RBP, R12-R15, XMM6-XMM15
 
 .section .text
   .extern casync_exit
+  .extern casync_next
   .global casync_yield
   .global casync_restore
+  .global casync_task_start_trampoline
   .global casync_task_return_trampoline
+  .global casync_get_cw
+  .global casync_get_csr
 
-# Loads a TLS variable into %rax
-.macro LOAD_TLS var_name
-  .extern __emutls_v.\var_name:
-  subq    $40, %rsp
-  leaq    __emutls_v.\var_name(%rip), %rcx
-  call    __emutls_get_address
-  movq    (%rax), %rax
-  addq    $40, %rsp
+casync_get_cw:
+  fnstcw    %(rcx)
   ret
-.endm
+casync_get_csr:
+  stmxcsr   %(rcx)
+  ret
 
-.macro LOAD_GLOBAL var_name reg
-  movq    \var_name@GOTPCREL(%rip), \reg
-  movq    (\reg), \reg
-.endm
+# The void* argument is initially stored on the stack. This helper pops it into
+# the correct register so it can be accessed from C.
+casync_task_start_trampoline:
+  popq      %rcx
+  ret
 
-.macro SAVE_CONTEXT
-  pushq   %rax
-  pushq   %rcx
-  pushq   %rdx
-  pushq   %rbx
-  pushq   %rbp
-  pushq   %rsi
-  pushq   %rdi
-  pushq   %r8
-  pushq   %r9
-  pushq   %r10
-  pushq   %r11
-  pushq   %r12
-  pushq   %r13
-  pushq   %r14
-  pushq   %r15
-  pushfq
-
-  # *casync_current_group->active->stack = rsp
-  LOAD_TLS casync_current_group
-  movq    (%rax), %rax        # Get first field in struct ("stack")
-  movq    %rsp, (%rax)        # Assign current stack pointer to field in struct
-.endm
-
-.macro RESTORE_CONTEXT
-  LOAD_TLS casync_current_group
-  movq    (%rax), %rax        # Get first field in struct ("stack")
-  movq    (%rax), %rsp        # Assign stored stack pointer to rsp
-
-  popfq
-  popq    %r15
-  popq    %r14
-  popq    %r13
-  popq    %r12
-  popq    %r11
-  popq    %r10
-  popq    %r9
-  popq    %r8
-  popq    %rdi
-  popq    %rsi
-  popq    %rbp
-  popq    %rbx
-  popq    %rdx
-  popq    %rcx
-  popq    %rax
-.endm
-
+# Makes returning from a co-routine equivalent to calling casync_exit(ret)
 casync_task_return_trampoline:
-  movl    %eax, %ecx
-  jmp     casync_exit
+  movl      %eax, %ecx
+  subq      $8, %rsp        # Align stack to 16
+  jmp       casync_exit
 
 casync_yield:
-  SAVE_CONTEXT
-  leaq    -8(%rsp), %rsp     # Align
-  call    casync_task_switch # Call scheduler
+  pushfq
+  pushq     %rdi
+  pushq     %rsi
+  pushq     %rbx
+  pushq     %rbp
+  pushq     %r12
+  pushq     %r13
+  pushq     %r14
+  pushq     %r15
+  pushq     %xmm6
+  pushq     %xmm7
+  pushq     %xmm8
+  pushq     %xmm9
+  pushq     %xmm10
+  pushq     %xmm11
+  pushq     %xmm12
+  pushq     %xmm13
+  pushq     %xmm14
+  pushq     %xmm15
+
+  subq      $8, %rsp
+  fnstcw    0(%rsp)
+  stmxcsr   4(%rsp)
+
+  mov       %rsp, %rcx
+  call      casync_next
+  mov       %rax, %rcx
+
 casync_restore:
-  RESTORE_CONTEXT            # Restore context of new task
-  ret                        # "Return" to the task function
+  movq      %rsp, %rdi
+
+  fldcw     0(%rsp)
+  ldmxcsr   4(%rsp)
+  addq      $8, %rsp
+
+  popq      xmm15
+  popq      xmm14
+  popq      xmm13
+  popq      xmm12
+  popq      xmm11
+  popq      xmm10
+  popq      xmm9
+  popq      xmm8
+  popq      xmm7
+  popq      xmm6
+  popq      r15
+  popq      r14
+  popq      r13
+  popq      r12
+  popq      rbp
+  popq      rbx
+  popq      rsi
+  popq      rdi
+  popfq
+
+  ret
