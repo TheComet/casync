@@ -141,7 +141,7 @@ struct ctx
     int           compressed_bytes;
     enum signal   compressed_sig;
 
-    unsigned char mp3_data[16 * 1024];
+    unsigned char mp3_data[32 * 1024];
     int           mp3_data_off;
     int           mp3_data_len;
     int           mp3_data_bytes;
@@ -371,7 +371,7 @@ static int decoder(void* arg)
             c->audio_channels = info.channels;
         }
 
-        if (c->mp3_data_off >= c->mp3_data_len)
+        if (info.frame_bytes == 0 && c->mp3_data_off >= c->mp3_data_len)
             break;
     }
 
@@ -628,7 +628,7 @@ static int dashboard(void* arg)
             printf("\033[%d;1H\033[2K", i + 1);
             printf("%20s : %d %s", e->name, *e->value, e->unit);
             if (signal_is_eof(e->sig))
-                printf(" (done)");
+                printf(" (EOF)");
         }
         fflush(stdout);
 
