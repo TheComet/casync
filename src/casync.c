@@ -295,9 +295,8 @@ static void* default_alloc_stack(int* out_size)
     *out_size = 1024 * 1024;
     return malloc(*out_size);
 }
-int casync_gather(int (*function)(void*), void* arg, ...)
+int casync_vgather(int (*function)(void*), void* arg, va_list ap)
 {
-    va_list             ap;
     struct casync_group group;
     struct casync_coro* t;
     struct casync_coro* next;
@@ -307,7 +306,6 @@ int casync_gather(int (*function)(void*), void* arg, ...)
     group.alloc_stack = default_alloc_stack;
 
     group_start_new_coro(&group, function, arg);
-    va_start(ap, arg);
     while (1)
     {
         function = va_arg(ap, int (*)(void*));
@@ -316,7 +314,6 @@ int casync_gather(int (*function)(void*), void* arg, ...)
         arg = va_arg(ap, void*);
         group_start_new_coro(&group, function, arg);
     }
-    va_end(ap);
 
     rc = run_group(&group);
 
@@ -330,16 +327,24 @@ int casync_gather(int (*function)(void*), void* arg, ...)
 
     return rc;
 }
+int casync_gather(int (*function)(void*), void* arg, ...)
+{
+    int     rc;
+    va_list ap;
+    va_start(ap, arg);
+    rc = casync_vgather(function, arg, ap);
+    va_end(ap);
+    return rc;
+}
 
 /* -------------------------------------------------------------------------- */
-int casync_gather_with_allocator(
+int casync_vgather_with_allocator(
     void* (*alloc_stack)(int* size),
     void (*free_stack)(void* stack, int size),
     int (*function)(void*),
-    void* arg,
-    ...)
+    void*   arg,
+    va_list ap)
 {
-    va_list             ap;
     struct casync_group group;
     struct casync_coro* t;
     struct casync_coro* next;
@@ -349,7 +354,6 @@ int casync_gather_with_allocator(
     group.alloc_stack = alloc_stack;
 
     group_start_new_coro(&group, function, arg);
-    va_start(ap, arg);
     while (1)
     {
         function = va_arg(ap, int (*)(void*));
@@ -358,7 +362,6 @@ int casync_gather_with_allocator(
         arg = va_arg(ap, void*);
         group_start_new_coro(&group, function, arg);
     }
-    va_end(ap);
 
     rc = run_group(&group);
 
@@ -372,19 +375,32 @@ int casync_gather_with_allocator(
 
     return rc;
 }
+int casync_gather_with_allocator(
+    void* (*alloc_stack)(int* size),
+    void (*free_stack)(void* stack, int size),
+    int (*function)(void*),
+    void* arg,
+    ...)
+{
+    int     rc;
+    va_list ap;
+    va_start(ap, arg);
+    rc = casync_vgather_with_allocator(
+        alloc_stack, free_stack, function, arg, ap);
+    va_end(ap);
+    return rc;
+}
 
 /* -------------------------------------------------------------------------- */
-int casync_gather_static(
-    struct casync_coro* freelist, int (*function)(void*), void* arg, ...)
+int casync_vgather_static(
+    struct casync_coro* freelist, int (*function)(void*), void* arg, va_list ap)
 {
-    va_list             ap;
     struct casync_group group;
 
     group_init(&group);
     group.finished = freelist;
 
     group_start_static(&group, function, arg);
-    va_start(ap, arg);
     while (1)
     {
         function = va_arg(ap, int (*)(void*));
@@ -393,9 +409,18 @@ int casync_gather_static(
         arg = va_arg(ap, void*);
         group_start_static(&group, function, arg);
     }
-    va_end(ap);
 
     return run_group(&group);
+}
+int casync_gather_static(
+    struct casync_coro* freelist, int (*function)(void*), void* arg, ...)
+{
+    int     rc;
+    va_list ap;
+    va_start(ap, arg);
+    rc = casync_vgather_static(freelist, function, arg, ap);
+    va_end(ap);
+    return rc;
 }
 
 /* -------------------------------------------------------------------------- */

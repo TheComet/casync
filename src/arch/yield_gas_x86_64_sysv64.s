@@ -30,7 +30,7 @@ casync_task_start_trampoline:
 # Makes returning from a co-routine equivalent to calling casync_exit(ret)
 casync_task_return_trampoline:
   movl      %eax, %edi
-  subq      $8, %rsp        # Align stack to 16
+  subq      $8, %rsp        # Align call to 16
   jmp       casync_exit
 
 casync_yield:
@@ -47,6 +47,7 @@ casync_yield:
   stmxcsr   4(%rsp)
 
   movq      %rsp, %rdi
+  subq      $8, %rsp        # Align call to 16
   call      casync_next
   movq      %rax, %rdi
 

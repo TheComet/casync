@@ -35,18 +35,19 @@ casync_yield:
   pushl     %edi
 
   subl      $8, %esp
-  fnstcw    0(%esp)
-  stmxcsr   4(%esp)
+  fnstcw    4(%esp)
+  stmxcsr   0(%esp)
 
-  push      %esp
+  movl      %esp, -16(%esp)     # Argument 1 of function call
+  subl      $16, %esp           # Align stack to 16 for C function call
   call      casync_next
   movl      %eax, 4(%esp)
 
 casync_restore:
   movl      4(%esp), %esp       # esp = argument 1
 
-  fldcw     0(%esp)
-  ldmxcsr   4(%esp)
+  fldcw     4(%esp)
+  ldmxcsr   0(%esp)
   addl      $8, %esp
 
   popl      %edi

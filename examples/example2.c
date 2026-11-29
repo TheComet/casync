@@ -7,15 +7,9 @@
 
 #include <stdio.h>
 
-#if defined(_MSC_VER)
-#    define ALIGNED(x)
-#else
-#    define ALIGNED(x) __attribute__((aligned(x)))
-#endif
-
-static unsigned char task_stacks1[1024 * 64][2] ALIGNED(16);
-static unsigned char task_stacks2[1024 * 64][2] ALIGNED(16);
-static unsigned char runner_stacks[1024 * 64][2] ALIGNED(16);
+static unsigned char task_stacks1[1024 * 64][2];
+static unsigned char task_stacks2[1024 * 64][2];
+static unsigned char runner_stacks[1024 * 64][2];
 
 static int task(void* arg)
 {

@@ -15,7 +15,6 @@
 #define MINIMP3_IMPLEMENTATION
 #include "minimp3.h"
 
-#define ALIGNED(x) __attribute__((aligned(x)))
 #define CONTAINER_OF(ptr, type, member)                                        \
     ({                                                                         \
         const typeof(((type*)0)->member)* __mptr = (ptr);                      \
@@ -647,8 +646,8 @@ static int dashboard(void* arg)
 /* -------------------------------------------------------------------------- */
 int main(int argc, char* argv[])
 {
-    static unsigned char stacks[1024 * 256][7] ALIGNED(16);
-    struct ctx           ctx = {};
+    static unsigned char stacks[1024 * 256][7];
+    struct ctx           ctx = {0};
 
     if (argc < 2)
         return log_err("Usage: %s <mp3 file>\n", argv[0]);

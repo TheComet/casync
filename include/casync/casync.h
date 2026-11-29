@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stdarg.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -95,14 +96,26 @@ void casync_start_static(int (*function)(void*), void* arg);
  * gathers are still executed. This is by design.
  */
 int casync_gather(int (*function)(void*), void* arg, ...);
+int casync_vgather(int (*function)(void*), void* arg, va_list ap);
 int casync_gather_static(
     struct casync_coro* freelist, int (*function)(void*), void* arg, ...);
+int casync_vgather_static(
+    struct casync_coro* freelist,
+    int (*function)(void*),
+    void*   arg,
+    va_list ap);
 int casync_gather_with_allocator(
     void* (*alloc_stack)(int* size),
     void (*free_stack)(void* stack, int size),
     int (*function)(void*),
     void* arg,
     ...);
+int casync_vgather_with_allocator(
+    void* (*alloc_stack)(int* size),
+    void (*free_stack)(void* stack, int size),
+    int (*function)(void*),
+    void*   arg,
+    va_list ap);
 
 /*!
  * @brief Initialize stack memory to be used with casync_gather_static(). For
@@ -110,12 +123,14 @@ int casync_gather_with_allocator(
  * memory:
  *
  *   ```c
- *   static uint8_t stacks[1024 * 1024][5] __attribute__((aligned(16)));
+ *   static uint8_t stacks[1024 * 1024][5];
  *   freelist = casync_stack_pool_init_linear(stacks,
  *     sizeof(stacks) / sizeof(*stacks),
  *     sizeof(*stacks) / sizeof(**stacks));
  *   ```
- *
+ * @note The stack memory has no alignment requirements, because casync takes
+ * care of aligning the stack pointer correctly internally when initializing
+ * the stack.
  * @note Due to internals, you need to call this function every time before
  * calling casync_gather_static(), as there is no guarantee the co-routines
  * will finish in the same order the freelist is initialized in. Or in other

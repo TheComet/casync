@@ -126,7 +126,7 @@ int main(void)
 {
     int result;
 
-    static unsigned char alt_stack[SIGSTKSZ] __attribute__((aligned(16)));
+    static unsigned char alt_stack[SIGSTKSZ];
     struct sigaction     sa = {0};
     stack_t              ss = {0};
 

@@ -80,11 +80,14 @@ simulatneously in a call to ```gather```, then you  can  define  the  memory up
 front:
 
 ```c
- static size_t stacks[1024 * 64][5] __attribute__((aligned(16)));
+ static size_t stacks[1024 * 64][5];
  struct casync_task* freelist = casync_stack_pool_init_linear(stacks,
      sizeof(stacks) / sizeof(*stacks),
      sizeof(*stacks) / sizeof(**stacks));
  ```
+
+ Note:  The  memory  does  not  have to be aligned, because the stack pointer is
+ aligned internally when initializing the stack.
 
 The freelist can then be passed to ```gather```:
 
@@ -267,5 +270,5 @@ There   are  additionally  some  platform-specific  utility  functions  such  as
 ```casync_sleep_ns()```.  These  are  optional, but if you need these functions,
 you must also add one of the following source files:
 
-  + ```util/sleep_posix.c```
-  + ```util/sleep_win32.c```
+  + ```src/sleep_posix.c```
+  + ```src/sleep_win32.c```

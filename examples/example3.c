@@ -32,19 +32,13 @@
 #define PORT    "8080"
 #define BACKLOG 10
 
-#if defined(_MSC_VER)
-#    define ALIGNED(x)
-#else
-#    define ALIGNED(x) __attribute__((aligned(x)))
-#endif
-
 struct end_server_args
 {
     int timeout_ms;
     int server_fd;
 };
 
-static unsigned char stacks[1024 * 128][10] ALIGNED(16);
+static unsigned char stacks[1024 * 128][10];
 
 static int log_err(const char* fmt, ...)
 {
