@@ -9,7 +9,36 @@ between  co-routines.
 Round-robin  means:  All  co-routines  have  equal  priority  and  execution  is
 transferred one after the other in a circle.
 
-The two main functions are:
+# Building / Using as a library
+
+The  simplest  way  to include casync in your own project is probably to add the
+source   files  directly.  casync  consists  of  one  header  file,  and  a  few
+platform-specific source files.
+
+For example, these are the files required for x86_64-linux:
+
+  + ```include/casync/casync.h```
+  + ```src/casync.c```
+  + ```src/arch/stack_x86_64_sysv64.c```
+  + ```src/arch/yield_gas_x86_64_sysv64.s```
+
+These are the files required for x86_64-windows:
+
+  + ```include/casync/casync.h```
+  + ```src/casync.c```
+  + ```src/arch/stack_x86_64_win64.c```
+  + ```src/arch/yield_masm_x86_64_win64.asm```
+
+There   are  additionally  some  platform-specific  utility  functions  such  as
+```casync_sleep_ns()```.  These  are  optional, but if you need these functions,
+you must also add one of the following source files:
+
+  + ```src/sleep_posix.c```
+  + ```src/sleep_win32.c```
+
+# Usage
+
+The API is kept as simple as possible. The two main functions are:
   +  ```casync_yield()```:  A  co-routine  calls this whenever it wants to "give
      up"/"yield", i.e. transfer execution to another co-routine. Typically, this
      is  done  when  it  needs  to  wait  for  data, or wait for an event. Every
@@ -86,8 +115,8 @@ front:
      sizeof(*stacks) / sizeof(**stacks));
  ```
 
- Note:  The  memory  does  not  have to be aligned, because the stack pointer is
- aligned internally when initializing the stack.
+The  memory  does  not  have  to  be  aligned  explicitly;  casync  will do this
+automatically for you when initializing the memory.
 
 The freelist can then be passed to ```gather```:
 
@@ -98,8 +127,8 @@ casync_gather_static(freelist,
     NULL);
 ```
 
-Be   careful   when   re-using   the   freelist   with   a  subsequent  call  to
-```casync_gather_static()```.  Co-routines are no guaranteed to terminate in the
+Be   careful   when   re-using   the   freelist   with   subsequent   calls   to
+```casync_gather_static()```. Co-routines are not guaranteed to terminate in the
 same order they were allocated, so their positions in the freelist might change.
 For  this  reason,  it  is  best  to  initialize the freelist every time you use
 ```gather()```:
@@ -216,7 +245,7 @@ int task2(void* arg) {
     while (wait_for_data) {
         casync_yield();
         if (casync_result() != 0)
-            return -1;  /* An error occurred in another task somewhere */
+            return -1;  /* An error occurred in another co-routine somewhere */
     }
 
     return 0;
@@ -245,30 +274,3 @@ int task2(void* arg) {
     return 0;
 }
 ```
-
-# Building / Using as a library
-
-The  simplest  way  to include casync in your own project is probably to add the
-source   files  directly.  casync  consists  of  one  header  file,  and  a  few
-platform-specific source files.
-
-For example, these are the files required for x86_64-linux:
-
-  + ```include/casync/casync.h```
-  + ```src/casync.c```
-  + ```src/arch/stack_x86_64_sysv64.c```
-  + ```src/arch/yield_gas_x86_64_sysv64.s```
-
-These are the files required for x86_64-windows:
-
-  + ```include/casync/casync.h```
-  + ```src/casync.c```
-  + ```src/arch/stack_x86_64_win64.c```
-  + ```src/arch/yield_masm_x86_64_win64.asm```
-
-There   are  additionally  some  platform-specific  utility  functions  such  as
-```casync_sleep_ns()```.  These  are  optional, but if you need these functions,
-you must also add one of the following source files:
-
-  + ```src/sleep_posix.c```
-  + ```src/sleep_win32.c```

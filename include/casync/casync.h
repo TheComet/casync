@@ -53,6 +53,9 @@ int casync_result(void);
  * of static memory that was passed to casync_gather_static(). In the normal
  * version, the memory is allocated using malloc() and freed before the
  * function returns.
+ *
+ * @note If casync_gather_with_allocator() was used, then casync_start() will
+ * also allocate and free its stack memory from those same allocators.
  */
 void casync_start(int (*function)(void*), void* arg);
 void casync_start_static(int (*function)(void*), void* arg);
